@@ -858,6 +858,12 @@ int main(void)
     test_no_signal("state=starting\n", msg, sizeof msg);
     CHECK(!msg[0], "starting: says nothing");
 
+    /* ---- the aircraft type DJI's UI is given ---- */
+    CHECK(stock_ui_code_for_ui(0, 141, 1) == 141, "while analog a 0 for the UI becomes the type kept");
+    CHECK(stock_ui_code_for_ui(0, 141, 0) == 0, "digital: a 0 passes, the UI has no aircraft");
+    CHECK(stock_ui_code_for_ui(0, 0, 1) == 0, "nothing kept: a 0 passes");
+    CHECK(stock_ui_code_for_ui(140, 141, 1) == 140 && stock_ui_code_for_ui(140, 141, 0) == 140, "a type the stock service gave always passes");
+
     /* ---- Home's status ---- */
     char home[TG_HOME_STATUS_MAX];
     const char *tuned = "mode=1\nlocked=1\nband=R\nchannel=4\nfreq_mhz=5806\n";
