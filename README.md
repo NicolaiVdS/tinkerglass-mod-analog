@@ -96,7 +96,7 @@ In More > tinkerglass > Mods > Analog FPV (or `tg config analog key=value`):
 | `click_filter` | Phase impulses | White and black dots of a weak signal. `Single samples`: a sample of frequency far outside both neighbours is replaced by their mean. `Phase impulses`: a sample of phase thrown off and back goes midway (about 2.5 dB better on recordings, see [FM-CLICKS.md](FM-CLICKS.md)). `Off`. A `1` or `0` saved before these choices counts as the default. Applies at once. |
 | `channel_filter` | on | All four antennas: a 6 MHz low-pass on the combined signal before its phase is taken. Applies at once. |
 | `cross_colour` | off | NTSC: less of the rainbow on the edges of the flight controller's OSD and on fine slanted detail (fences, branches). Where a line's brightness differs from the line before's, the colour there is softened and halved ([below](#colour-on-the-edges-of-text)). Not used on a weak link, where the colour is softened anyway. PAL is unchanged. Applies at once. |
-| `wide_levels` | off | For a camera whose bright parts are flat white: when its picture goes past the standard's white or black, all of it is drawn, a little darker as a whole ([below](#cameras-brighter-than-the-standard)). Any other camera's picture is unchanged. Applies at once. |
+| `wide_levels` | on | For a camera whose bright parts are flat white: when its picture goes past the standard's white or black, all of it is drawn, a little darker as a whole ([below](#cameras-brighter-than-the-standard)). Any other camera's picture is unchanged. Applies at once. |
 | `weak_recovery` | off | All four antennas at 20 MHz: on a weak link the receiver follows the carrier and takes the phase in a band a third as wide: far fewer dots and torn lines at the edge of range, a strong signal unchanged. [FOLLOW.md](FOLLOW.md). Applies at once. |
 | `steady_black` | on | Each line takes the black level and the sync height learnt from clean lines instead of its own back porch's: fewer bright and dark stripes on a weak link and no dark band after a Wi-Fi burst. Applies at once. |
 | `weak_picture` | on | On a weak link the decoder narrows its bandwidth as the noise grows (below): much less grain and colour confetti, softer detail and paler colour on small things. A strong picture is decoded exactly as with it off. Applies at once. |
@@ -366,7 +366,8 @@ The decoder takes black and white from the height of the sync pulse. A camera or
 the standard's 2.5 (PAL: 2.33) sync heights lost everything above that: flat white. With `wide_levels` the decoder looks for the
 darkest and brightest percent of the picture, field by field on a clean signal. Where they lie more than 5 % under black or 20 % over
 white, two fields in a row, the drawn range grows to them within half a second, to at most 1.8 times white and 0.1 under black. It
-never shrinks until the channel is opened again, and a dull picture is not stretched. The colour's strength stays. No delay: a
+never shrinks until the channel is opened again (a camera that goes far over white in the sun leaves the picture a little darker
+until then), and a dull picture is not stretched. The colour's strength stays. No delay: a
 field is drawn with what the fields before it showed. The percentiles and the growing range are fpvDROID's idea (Auburn),
 written anew.
 
