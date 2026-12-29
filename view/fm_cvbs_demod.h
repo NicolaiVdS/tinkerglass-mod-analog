@@ -310,6 +310,7 @@ typedef struct {
     uint32_t vw_at;             /*   and its first half line (2 * line_ctr + half) */
     uint32_t vw_last;           /* the last one found */
     int      vw_hits;           /* found a field apart in a row, and not where the lock has them */
+    int      phase_changed;     /* parity votes belong to the old field phase */
     int      fly_mode;          /* the flywheel setting the state above was built with */
     float    vs_frac;           /* where in its line the last V-sync was detected (0..1 of a line) */
 } fm_cvbs_demod_t;
