@@ -360,20 +360,6 @@ Offline, on recordings of a standing camera, against the mean of many frames, in
 
 Away from edges 98 to 99.8 % of the colour is kept.
 
-### Cameras brighter than the standard
-
-The decoder takes black and white from the height of the sync pulse. A camera or transmitter that sends the picture larger than
-the standard's 2.5 (PAL: 2.33) sync heights lost everything above that: flat white. With `wide_levels` the decoder looks for the
-darkest and brightest percent of the picture, field by field on a clean signal. Where they lie more than 5 % under black or 20 % over
-white, two fields in a row, the drawn range grows to them within half a second, to at most 1.8 times white and 0.1 under black. It
-never shrinks until the channel is opened again (a camera that goes far over white in the sun leaves the picture a little darker
-until then), and a dull picture is not stretched. The colour's strength stays. No delay: a
-field is drawn with what the fields before it showed. The percentiles and the growing range are fpvDROID's idea (Auburn),
-written anew.
-
-On five recordings of our cameras the brightest percent of a field lies at 0.97 to 1.13 times white: nothing changes there. The case
-it is for was tried with a recording whose sync pulses were cut down (its picture came back), not with such a camera yet.
-
 The price is paler colour on edges between bright and dark, and time: 0.5 to 0.9 ms a field on the G3 (about 1 % of its processor,
 measured there on two of the recordings), 2 to 3 us for each line. Nothing waits for another line or field.
 
@@ -415,6 +401,20 @@ at the edge of range the hue's reference is 5 to 10 degrees off (rms) instead of
 rows with a wrong hue fell from 12.3 to 6.6 % at CNR 2 and from 1.1 to 0.5 % at CNR 6. On those captures the picture
 itself changes little, as the scene is nearly grey and noise rules what is left of its colour. Flown three times since
 (2026-12-23, [FOLLOW.md](FOLLOW.md)); the hue was not measured there. Part of `weak_picture`.
+
+### Cameras brighter than the standard
+
+The decoder takes black and white from the height of the sync pulse. A camera or transmitter that sends the picture larger than
+the standard's 2.5 (PAL: 2.33) sync heights lost everything above that: flat white. With `wide_levels` the decoder looks for the
+darkest and brightest percent of the picture, field by field on a clean signal. Where they lie more than 5 % under black or 20 % over
+white, two fields in a row, the drawn range grows to them within half a second, to at most 1.8 times white and 0.1 under black. While it
+is wide, everything is darker: at 1.8 times white, usual white is drawn at a little over half its brightness. So once nothing in the
+last 10 to 20 seconds needed it, it goes back over some 15 seconds, and at once after 3 s without a picture. A dull picture is
+not stretched. The colour's strength stays. No delay: a field is drawn with what the fields before it showed. The percentiles
+and the growing range are fpvDROID's idea (Auburn), written anew.
+
+On five recordings of our cameras the brightest percent of a field lies at 0.97 to 1.13 times white: nothing changes there. The case
+it is for was tried with a recording whose sync pulses were cut down (its picture came back), not with such a camera yet.
 
 ## Files
 

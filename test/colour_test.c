@@ -219,6 +219,36 @@ static void bright_camera(void) {
     }
 }
 
+/* `n` fields whose brightest is `white` (1: the standard's), straight into the range that is learnt */
+static void measured(float white, int n) {
+    while (n--) {
+        d.wl_hist[(int)((white + 0.5f) * 50)] = 60 * WL_POINTS;
+        d.wl_lines = 60;
+        wide_field(&d);
+    }
+}
+static void bright_moment(void) {
+    fm_cvbs_init(&d, 15360000, 1);
+    d.wl_on = 1; d.hsync_locked = 1;
+    measured(1.6f, 60);
+    CHECK(d.wl_over > 0.58f, "learnt %.2f", d.wl_over);
+    for (int i = 0; i < 10; i++) {      /* a camera that shows it every eight seconds: no going up and down */
+        measured(1.0f, 480);
+        CHECK(d.wl_over > 0.58f, "back to %.2f too soon", d.wl_over);
+        measured(1.6f, 5);
+    }
+    measured(1.0f, 40 * 60);
+    CHECK(d.wl_over == 0.0f, "the picture stays dark: %.2f", d.wl_over);
+    measured(1.6f, 1); measured(1.0f, 1); measured(1.6f, 1);
+    CHECK(d.wl_over == 0.0f, "learnt from single fields");
+    fm_cvbs_skip(&d, 15360000 / 50);    /* a field lost between two bright ones */
+    measured(1.6f, 1);
+    CHECK(d.wl_over == 0.0f, "learnt across a gap");
+    measured(1.6f, 60);
+    cvbs_levels_forget(&d);
+    CHECK(d.wl_over == 0.0f && cvbs_drawn_code(&d, 225) == 225, "not forgotten");
+}
+
 /* A flat colour at phase noise `sigma`: the spread of R - B and of G over single pixels, the mean of R - B, and the
  * highest weak level the decoder took */
 typedef struct { double sd_c, sd_y, mean_c; int wk; } spread_t;
@@ -331,6 +361,7 @@ int main(int argc, char **argv) {
         shadows();
         text_edges();
         bright_camera();
+        bright_moment();
         const double s2 = stripes(2e6), s3 = stripes(3e6);
         printf("stripes of 2 MHz come out at %.2f, of 3 MHz at %.2f\n", s2, s3);
         CHECK(s2 > 0.8 && s3 > 0.7, "%s: %.2f, %.2f", pal ? "PAL" : "NTSC", s2, s3);

@@ -249,6 +249,9 @@ typedef struct {
     int      wl_have;
     float    wl_lo, wl_hi;      /* the last field's darkest and brightest */
     float    wl_black, wl_over; /* what is drawn black, and how far white is over the standard's: 0, 0 the standard */
+    int      wl_n;              /* fields of this window */
+    float    wl_max_b, wl_max_w;        /* the most this window needed, of black (as a positive number) and white */
+    float    wl_need_b, wl_need_w;      /* the range goes back to these: the last window's, or this one's if more */
 
     /* ---- Block front end ---- */
     int16_t  vbuf[CVBS_VBUF_N]; /* discriminator output (Q13 rad/sample), contiguous from the current line start */
@@ -313,6 +316,8 @@ typedef struct {
 
 /* What a luma code (16 to 235) of the standard's levels is drawn as now, with wl_on */
 int cvbs_drawn_code(const fm_cvbs_demod_t *d, int code);
+/* Another camera may come: back to the standard's levels */
+void cvbs_levels_forget(fm_cvbs_demod_t *d);
 
 /* Initialize demodulator state for a given sample rate (e.g. 15360000 or 7680000). */
 void fm_cvbs_init(fm_cvbs_demod_t *d, uint32_t sample_rate_hz, int enable_color);

@@ -442,6 +442,7 @@ static void field_end(uint64_t t_us) {
     if (!clear || !K.done) K.have = 0;
     if (g_bad == GONE_AFTER) {
         K.r.n = 0;
+        cvbs_levels_forget(&D);
         pthread_mutex_lock(&G.mu);
         pace_new(&G.p);
         pthread_mutex_unlock(&G.mu);

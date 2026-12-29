@@ -1715,14 +1715,16 @@ static void cross_colour(fm_cvbs_demod_t *d, int cn, const int16_t *yb, int yn, 
  * White is 2.5 sync heights over blanking (PAL: 2.33), and some cameras and transmitters send the picture larger than
  * that: its bright parts were cut off flat. So the picture's darkest and brightest percent are looked for, and where
  * they lie outside the standard's range, by more than the overshoot of a usual picture's OSD text (to 13 % of a field, on recordings), the
- * range that is drawn grows to them. It never shrinks again, nor below the standard's: the camera is what it is, and a
- * dull scene is dull. Taken from the picture field by field, for the fields after it: no delay. The colour is left alone,
- * as its size goes by the burst. The percentiles and the growing range are fpvDROID's idea (Auburn), written anew. */
+ * range that is drawn grows to them. It goes back slowly, to the most the last ten seconds needed, so that the sun or another
+ * camera does not leave the picture dark, and never below the standard's: a dull scene is dull. Taken from the picture field by
+ * field, for the fields after it: no delay. The colour is left alone, as its size goes by the burst. The percentiles and the growing range are fpvDROID's idea (Auburn), written anew. */
 #define WL_WHITE     0.20f      /* that much over white, or under black, is taken for overshoot */
 #define WL_BLACK     0.05f
 #define WL_WHITE_MAX 0.80f
 #define WL_BLACK_MAX 0.10f
 #define WL_STEP      0.125f     /* of the way a field */
+#define WL_BACK      0.004f     /* the same on the way back: about 4 s */
+#define WL_WINDOW    600        /* clean fields: how long a range is kept that nothing needs */
 #define WL_LINES     60         /* clean ones a field must have */
 #define WL_POINTS    64
 #define WL_NOISE     16.0f      /* tip_noise of a line still counted: 4 codes, far less than WL_WHITE */
@@ -1735,17 +1737,47 @@ static float wl_level(const fm_cvbs_demod_t *d, unsigned n, int from_top)
     return ((float)(from_top ? bins - 1 - i : i) + 0.5f) * 0.02f - 0.5f;
 }
 
+/* What was measured, not the range learnt */
+static void wide_drop(fm_cvbs_demod_t *d)
+{
+    d->wl_lines = d->wl_bad = d->wl_have = 0;
+    memset(d->wl_hist, 0, sizeof d->wl_hist);
+}
+
+void cvbs_levels_forget(fm_cvbs_demod_t *d)
+{
+    wide_drop(d);
+    d->wl_black = d->wl_over = d->wl_need_b = d->wl_need_w = d->wl_max_b = d->wl_max_w = 0.0f;
+    d->wl_n = 0;
+}
+
+/* One end of the range, both counted away from the standard's: `now` is what these two fields need */
+static float wide_step(float at, float now, float need)
+{
+    if (now > at) return at + WL_STEP * (now - at);
+    if (need < at) at += WL_BACK * (need - at);
+    return at < 0.005f ? 0.0f : at;
+}
+
 static void wide_field(fm_cvbs_demod_t *d)
 {
     if (d->wl_lines >= WL_LINES && d->wl_bad * 8 < d->wl_lines) {
         const unsigned n = (unsigned)(d->wl_lines * WL_POINTS) / 100u;
         const float lo = wl_level(d, n, 0), hi = wl_level(d, n, 1);
         if (d->wl_have) {               /* what two fields in a row have: not a flash */
-            float b = lo > d->wl_lo ? lo : d->wl_lo, w = (hi < d->wl_hi ? hi : d->wl_hi) - 1.0f;
-            b = b < -WL_BLACK_MAX ? -WL_BLACK_MAX : b;
-            w = w > WL_WHITE_MAX ? WL_WHITE_MAX : w;
-            if (b < (d->wl_black < 0.0f ? d->wl_black : -WL_BLACK)) d->wl_black += WL_STEP * (b - d->wl_black);
-            if (w > (d->wl_over > 0.0f ? d->wl_over : WL_WHITE)) d->wl_over += WL_STEP * (w - d->wl_over);
+            float b = -(lo > d->wl_lo ? lo : d->wl_lo), w = (hi < d->wl_hi ? hi : d->wl_hi) - 1.0f;
+            b = b <= WL_BLACK ? 0.0f : b > WL_BLACK_MAX ? WL_BLACK_MAX : b;
+            w = w <= WL_WHITE ? 0.0f : w > WL_WHITE_MAX ? WL_WHITE_MAX : w;
+            if (b > d->wl_max_b) d->wl_max_b = b;
+            if (w > d->wl_max_w) d->wl_max_w = w;
+            if (d->wl_max_b > d->wl_need_b) d->wl_need_b = d->wl_max_b;
+            if (d->wl_max_w > d->wl_need_w) d->wl_need_w = d->wl_max_w;
+            if (++d->wl_n >= WL_WINDOW) {
+                d->wl_need_b = d->wl_max_b; d->wl_need_w = d->wl_max_w;
+                d->wl_max_b = d->wl_max_w = 0.0f; d->wl_n = 0;
+            }
+            d->wl_black = -wide_step(-d->wl_black, b, d->wl_need_b);
+            d->wl_over = wide_step(d->wl_over, w, d->wl_need_w);
         }
         d->wl_lo = lo; d->wl_hi = hi; d->wl_have = 1;
     } else d->wl_have = 0;
@@ -1756,7 +1788,7 @@ static void wide_field(fm_cvbs_demod_t *d)
 /* Line y, `act` its n samples of picture. The decoder's lines come in order; one that is not after the last begins a field */
 static void wide_levels(fm_cvbs_demod_t *d, int y, int is_pal, const int16_t *act, int n, float blank, float inv_span, float tip4)
 {
-    if (is_pal != d->wl_pal) { d->wl_pal = is_pal; d->wl_black = d->wl_over = 0.0f; d->wl_have = d->wl_lines = 0; }
+    if (is_pal != d->wl_pal) { d->wl_pal = is_pal; cvbs_levels_forget(d); }
     if (y <= d->wl_y) wide_field(d);
     d->wl_y = y;
     if (!(y & 1)) return;
@@ -3240,6 +3272,7 @@ int fm_cvbs_skip(fm_cvbs_demod_t *d, uint32_t count)
         }
     }
     d->line_ctr += whole;
+    if (fields || !d->hsync_locked) wide_drop(d);       /* two fields with a gap between are not two in a row */
 
     /* Restart the buffer `rem` samples into a line. That line's beginning was not
      * received: it is timed but not decoded. */
