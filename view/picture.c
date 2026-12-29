@@ -978,7 +978,13 @@ void field_calm(calm_t *m, field_t *f, int line0, int line1) {
         m->run = f->tip[l] < m->run ? f->tip[l] : m->run + ((f->tip[l] - m->run) >> 3);
         uint8_t keep[FIELD_W];
         memcpy(keep, f->y[l], FIELD_W);
-        if ((torn || after) && m->held[k][l] < HOLD_MAX && (m->torn < BURST_LINES * 256 || (lost_ok && f->noise[l] >= LOST_NOISE))) {
+        const int held = (torn || after) && m->held[k][l] < HOLD_MAX && (m->torn < BURST_LINES * 256 || (lost_ok && f->noise[l] >= LOST_NOISE));
+        /* for field_grain, the noise of the line that will be there. run follows the least of the lines before, some 0.7 of their
+         * mean: the last field's median is the better figure, except where this field is another matter. (After the
+         * mixing, it made clang's loop for that a third slower: llvm-mca, A55) */
+        const int mean = m->run * 181 >> 7;
+        f->tip[l] = (uint8_t)(held || (m->est > mean && m->est <= 3 * m->run) ? m->est : mean < 255 ? mean : 255);
+        if (held) {
             m->held[k][l]++;
             memcpy(f->y[l], m->y[k][l], FIELD_W);
             if (m->cored[k][l]) {

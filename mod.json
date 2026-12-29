@@ -293,6 +293,13 @@
       "live": true,
       "help": "Mixes still parts of the picture with the frame before: less grain, by the noise the decoder measures. Also mends the dots left by clicks of a weak signal. Applies at once."
     },
+    "grain_filter": {
+      "type": "bool",
+      "label": "Grain filter",
+      "default": true,
+      "live": true,
+      "help": "Smooths the grain in level parts of a noisy picture, such as the sky. Edges and the OSD stay; the finest texture softens, and at the edge of range thin OSD strokes get a little fainter. A clean picture is unchanged. Applies at once."
+    },
     "search_on_open": {
       "type": "bool",
       "label": "Search on open",

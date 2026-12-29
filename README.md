@@ -103,6 +103,7 @@ In More > tinkerglass > Mods > Analog FPV (or `tg config analog key=value`):
 | `sync_flywheel` | on | Line and field syncs are taken only near where the camera's timing puts them, and missed ones are replaced by that prediction: at the edge of range the picture stays noisy but tears and jumps by rows or fields far less often (none in the bench test at -86 dB). Another timing (a camera or transmitter restarted) is taken after a few pulses agree on it. A weak signal's fields are found by the mean of their half lines, so the picture no longer creeps up or down. Off: any sync pulse is taken, as before. Measurements in [SYNC.md](SYNC.md). Applies at once. |
 | `hold_lost_lines` | on | Lines with nothing of the picture left (the signal gone for a moment, or a Wi-Fi beacon over it; the latter is seen with `steady_black` on) show the frame before's, up to two frames in a row; a weak picture is still shown as it is. Applies at once. |
 | `temporal_filter` | on | Mixes still parts of the picture with the frame before, for less grain; how much follows the noise the decoder measures on the sync pulses, and on a weak link it also mends the dots that clicks leave. Applies at once. |
+| `grain_filter` | on | Smooths the grain in the level parts of a noisy picture, within each field (below). A clean picture is unchanged. Applies at once. |
 | `search_on_open` | off | Off by default: opening the channel picker goes straight to the matrix on your last channel without scanning. When on, opening in analog mode searches automatically if the last search is older than 10 minutes or found no video (never while a picture is on air or an O4 aircraft is armed). |
 | `cp_offload` | on | All four antennas: the radio's idle second core (CP, `hook/cp_hook.c`) combines them instead of the goggles, and sends the combined I/Q (31 MB/s instead of 123 MB/s). The goggles still run `channel_filter` and take the phase. Without that core the goggles combine as before. The picture starts again within a second when it changes. |
 | `power_save` | Off | Experimental. `1 min`, `5 min` or `10 min`: unused that long and without a signal lock for as long, the picture ends, the radio is parked and DDR lowered, until a key, a move or putting the goggles on. See [Power save](#power-save). |
@@ -390,6 +391,27 @@ a little false colour at the weakest signal, brightness 0.1 codes less exact, an
 its processor), all only on a weak link; a strong picture is the same to the pixel. PAL is as before. Flown
 three times (2026-12-23, [FOLLOW.md](FOLLOW.md)); colour was not measured there.
 
+**Grain, within each field.** `temporal_filter` mixes only what stands still, and some 60 % of the grain is left there too.
+`grain_filter` ([view/grain.c](view/grain.c)) looks at one field: a stretch of a line goes halfway to the line above where the two
+differ by no more than noise, and then halfway to its own low-pass where what it has over that is no more than noise.
+Edges, branches and letters differ by more and stay. What counts as noise comes from `temporal_filter`'s code, which measures it on
+the sync tips: with less than one luma code of it there the picture is the same to the byte, also right after a burst. Colour is
+left to the filters above. Offline, 2026-12-29: two scenes of a flight with the receiver's own noise added, each against the
+same scene clean, off → on; the last two columns are the fades of real flights put on them:
+
+| C/N in 10 MHz, dB | 28 | 22 | 16 | 10 | fades | fades, `weak_recovery` on |
+|---|---|---|---|---|---|---|
+| Likeness, still scene (SSIM x 100) | 99.0 → 99.4 | 96.9 → 98.5 | 92.9 → 96.6 | 84.1 → 90.5 | 74.3 → 77.9 | 78.0 → 82.2 |
+| Likeness, moving scene | 98.9 → 98.3 | 97.3 → 97.3 | 93.3 → 94.9 | 85.9 → 90.0 | 67.6 → 71.4 | 71.1 → 75.3 |
+| Grain in level parts, codes rms | 2.8 → 1.5 | 4.2 → 2.1 | 6.1 → 2.8 | 7.0 → 3.1 | 8.7 → 4.5 | 7.3 → 3.8 |
+| Contrast left of thin OSD strokes, % | 99.7 → 99.7 | 99.4 → 99.4 | 95.2 → 95.2 | 81.1 → 80.2 | 70.7 → 67.4 | 70.8 → 67.9 |
+
+The price: fainter strokes in a deep fade, and the finest texture of a moving picture, which at 28 dB costs more than the grain
+did. The signals came from another receiver (two antennas, combined), not from goggles. NTSC; PAL was only looked at, on six
+recordings. Cost, by llvm-mca for a Cortex-A55: 8 cycles a pixel, about 1.5 % of the four cores while it works;
+measured on Goggles 3 (2026-12-29, a strong NTSC signal): 6 % of one core, 60 fields a second, none lost. Not yet tried on a weak
+signal there, nor on Goggles N3.
+
 **A weak NTSC picture keeps its hue.** The hue comes from a short burst at the start of each line. On a weak link a
 burst is off by tens of degrees, and with the mean of two of them the picture had bands of green and purple. Now a small
 Kalman filter, one step a line, follows the burst's phase over many lines, together with the slow drift between the
@@ -555,7 +577,7 @@ The order does not mean roles; everyone here made the mod better.
 - [TamairNV](https://github.com/TamairNV) (Tamer Vassib): the first port to the Goggles N3, which the one here began from
 - [wrexik](https://github.com/wrexik) (Kryštof Šebek): N3 gain and scan slot work, tests for both goggles
 - [FelipeCris](https://github.com/FelipeCris): proposed automatic colour control, PAL line averaging and the strided input in OpenDJI PR 6; written anew here
-- Auburn: judging false colour by the brightness of two lines, learning a camera's black and white from the picture, following NTSC's colour burst over lines with a Kalman filter, finding a weak signal's fields by their half lines, and averaging weak colour before faint colour is taken out: ideas from fpvDROID by Auburn, written anew here
+- Auburn: judging false colour by the brightness of two lines, learning a camera's black and white from the picture, following NTSC's colour burst over lines with a Kalman filter, finding a weak signal's fields by their half lines, and averaging weak colour before faint colour is taken out: ideas from fpvDROID by Auburn, written anew here; the grain filter
 
 Thank you also to everyone who tested the mod, reported problems and shared ideas.
 
