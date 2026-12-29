@@ -30,6 +30,9 @@ static double gauss(void) {
 /* Composite level in IRE at time t: sync, a burst of `burst` x 20 IRE peak, and a flat colour of
  * `chroma` x the burst's amplitude; in PAL, V changes its sign from line to line. */
 static double detail;          /* Hz: upright stripes in place of the colour */
+static double dev = 0.858;     /* rad a sample for 40 IRE */
+static const int *steps;       /* IRE: four upright bars */
+static int wide;               /* wide_levels on */
 static double level = 45;      /* IRE: the picture's brightness */
 static int text;               /* slanted white strokes on the grey, as an OSD's */
 static int cross;              /* cross_colour on */
@@ -42,6 +45,7 @@ static double composite(double t, double burst, double chroma) {
     if (us > 5.6 && us < 7.8) return pal ? 21.4 * burst * (-cos(wt) - v * sin(wt)) / sqrt(2) : -20 * burst * cos(wt);
     if (tf < 20 * LINE || us < 10.5 || us > 62) return 0;
     if (bar && us > 45) return 100;
+    if (steps) return steps[us < 23 ? 0 : us < 36 ? 1 : us < 49 ? 2 : 3];
     if (text) return fmod(us + 0.09 * floor(tf / LINE), 1.6) < 0.45 ? 100 : 30;
     if (detail > 0) return 45 + 20 * cos(2 * M_PI * detail * h);
     return level + 20 * burst * chroma * (cos(2.2) * cos(wt) - v * sin(2.2) * sin(wt));
@@ -51,12 +55,13 @@ static double composite(double t, double burst, double chroma) {
 static void run(double burst, double chroma, double sigma, int (*px)[240][3]) {
     fm_cvbs_init(&d, 15360000, 1);
     d.xc_on = cross;
+    d.wl_on = wide;
     static uint8_t buf[4096];
     double phase = 0;
     int field = 0;
     for (long n = 0; field < FIELDS; ) {
         for (int i = 0; i < 4096; i++, n++) {
-            phase += -0.3 + 0.858 / 40 * composite(n / FS, burst, chroma);
+            phase += -0.3 + dev / 40 * composite(n / FS, burst, chroma);
             buf[i] = (uint8_t)(int)lround((phase + sigma * gauss()) * 256 / (2 * M_PI));
         }
         if (fm_cvbs_process_phase8(&d, buf, 4096) > 0) {
@@ -183,6 +188,37 @@ int changed = 0;            /* but at the picture's own left and right edge */
     CHECK(!changed, "a flat colour changed in %d rows", changed);
 }
 
+/* The middle of each of the four bars, as drawn in the last field */
+static void bars(const int *ire, int on, double sigma, int *g) {
+    steps = ire; wide = on; dev = 0.55;
+    run(1.0, 0, sigma, px);
+    steps = NULL; wide = 0; dev = 0.858;
+    for (int b = 0; b < 4; b++) {
+        long sum = 0;
+        for (int y = 100; y < 140; y++) for (int x = 0; x < 40; x++) sum += d.fb[y * CVBS_OUT_W + 75 + 158 * b + x] >> 8 & 255;
+        g[b] = (int)(sum / 1600);
+    }
+}
+static void bright_camera(void) {
+    static const int over[4] = { -8, 5, 115, 150 };
+    const int usual[4] = { 0, 40, 70, pal ? 104 : 112 };    /* PAL's sync is 43 IRE, here 40 */
+    static uint32_t was[CVBS_OUT_W * 240];
+    int off[4], on[4];
+    bars(over, 0, 0.0, off); bars(over, 1, 0.0, on);
+    printf("%s -8, 5, 115, 150 IRE: %d %d %d %d, with wide_levels %d %d %d %d\n", pal ? "PAL" : "NTSC", off[0], off[1], off[2], off[3], on[0], on[1], on[2], on[3]);
+    CHECK(off[2] == 255 && off[3] == 255 && off[0] == 0, "the test's picture is not cut off");
+    CHECK(on[0] <= 6 && on[1] > on[0] + 12 && on[2] < 212 && on[2] > 180 && on[3] > 244, "%d %d %d %d", on[0], on[1], on[2], on[3]);
+    /* a camera within the standard, with a little overshoot, and noise beyond it: not a pixel changes */
+    for (int k = 0; k < 2; k++) {
+        const uint32_t seed = rng;
+        bars(usual, 0, k ? WEAK_SIGMA : 0.02, off);
+        memcpy(was, d.fb, sizeof was);
+        rng = seed;
+        bars(usual, 1, k ? WEAK_SIGMA : 0.02, on);
+        CHECK(!memcmp(was, d.fb, sizeof was), "%s", k ? "learnt from noise" : "a usual picture changed");
+    }
+}
+
 /* A flat colour at phase noise `sigma`: the spread of R - B and of G over single pixels, the mean of R - B, and the
  * highest weak level the decoder took */
 typedef struct { double sd_c, sd_y, mean_c; int wk; } spread_t;
@@ -294,6 +330,7 @@ int main(int argc, char **argv) {
         colours();
         shadows();
         text_edges();
+        bright_camera();
         const double s2 = stripes(2e6), s3 = stripes(3e6);
         printf("stripes of 2 MHz come out at %.2f, of 3 MHz at %.2f\n", s2, s3);
         CHECK(s2 > 0.8 && s3 > 0.7, "%s: %.2f, %.2f", pal ? "PAL" : "NTSC", s2, s3);
