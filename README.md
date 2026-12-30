@@ -580,6 +580,7 @@ The order does not mean roles; everyone here made the mod better.
 - [wrexik](https://github.com/wrexik) (Kryštof Šebek): N3 gain and scan slot work, tests for both goggles
 - [FelipeCris](https://github.com/FelipeCris): proposed automatic colour control, PAL line averaging and the strided input in OpenDJI PR 6; written anew here
 - Auburn: judging false colour by the brightness of two lines, learning a camera's black and white from the picture, following NTSC's colour burst over lines with a Kalman filter, finding a weak signal's fields by their half lines, and averaging weak colour before faint colour is taken out: ideas from fpvDROID by Auburn, written anew here; the grain filter
+- [Tangzlol-FPV](https://github.com/Tangzlol-FPV): brightness, contrast and colour in the quick bar
 
 Thank you also to everyone who tested the mod, reported problems and shared ideas.
 
