@@ -203,9 +203,9 @@ int main(void)
     CHECK(build_ok("ro.build.version.incremental=" TG_STOCK_MENU_BUILD),
           "last line without a newline matches");
     const int g3 = !strcmp(TG_STOCK_MENU_BUILD, "38460");
-    CHECK(g3 || !strcmp(TG_STOCK_MENU_BUILD, "29024"), "a build this was written for");
+    CHECK(g3 || !strcmp(TG_STOCK_MENU_BUILD, "41539"), "a build this was written for");
     CHECK(build_ok("ro.build.version.incremental=38460\n") == g3, "the Goggles 3's 01.00.1600 only there");
-    CHECK(build_ok("ro.build.version.incremental=29024\n") == !g3, "01.00.0900 only on the Goggles N3");
+    CHECK(build_ok("ro.build.version.incremental=41539\n") == !g3, "01.00.1500 only on the Goggles N3");
     CHECK(!build_ok("ro.build.version.incremental=" TG_STOCK_MENU_BUILD "1\n"),
           "a longer build number does not match by prefix");
     CHECK(!build_ok("x.ro.build.version.incremental=" TG_STOCK_MENU_BUILD "\n"),

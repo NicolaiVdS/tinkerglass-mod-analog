@@ -28,13 +28,13 @@ void settings_read(const char *path, analog_settings_t *s) {
     s->wide = TG_TUNE_WIDE_DEFAULT;
     s->combine = TG_ANTS_DEFAULT;
     s->shape = PIC_SHAPE_43;
-    s->cross_colour = 0;
+    s->cross_colour = 1;
     s->wide_levels = 1;
     s->click_filter = 2;
     s->temporal = 1;
     s->grain = 1;
     s->channel_filter = 1;
-    s->weak_recovery = 0;
+    s->weak_recovery = 1;
     s->steady_black = 1;
     s->weak_picture = 1;
     s->flywheel = 1;
@@ -58,7 +58,7 @@ void settings_read(const char *path, analog_settings_t *s) {
         if (!strcmp(line, "picture_shape")) s->shape = !strcmp(v, "16:9") ? PIC_SHAPE_169 : !strcmp(v, "Native 2x") ? PIC_SHAPE_2X : !strcmp(v, "Small") ? PIC_SHAPE_SMALL : !strcmp(v, "4:3") ? PIC_SHAPE_43 : s->shape;
         if (!strcmp(line, "click_filter")) s->click_filter = click_choice(v, 2);
         if (!strcmp(line, "channel_filter")) s->channel_filter = on(v, 1);
-        if (!strcmp(line, "weak_recovery")) s->weak_recovery = on(v, 0);
+        if (!strcmp(line, "weak_recovery")) s->weak_recovery = on(v, 1);
         if (!strcmp(line, "steady_black")) s->steady_black = on(v, 1);
         if (!strcmp(line, "weak_picture")) s->weak_picture = on(v, 1);
         if (!strcmp(line, "sync_flywheel")) s->flywheel = on(v, 1);
@@ -66,7 +66,7 @@ void settings_read(const char *path, analog_settings_t *s) {
         if (!strcmp(line, "temporal_filter")) s->temporal = on(v, 1);
         if (!strcmp(line, "grain_filter")) s->grain = on(v, 1);
         if (!strcmp(line, "cp_offload")) s->cp_offload = TG_CAPS_CP ? on(v, 1) : 0;
-        if (!strcmp(line, "cross_colour")) s->cross_colour = on(v, 0);
+        if (!strcmp(line, "cross_colour")) s->cross_colour = on(v, 1);
         if (!strcmp(line, "wide_levels")) s->wide_levels = on(v, 1);
         if (!strcmp(line, "hud_side")) s->hud_side = choice(v, HUD_SIDE, 3);
         if (!strcmp(line, "hud_vpos")) s->hud_vpos = choice(v, HUD_VPOS, 2);

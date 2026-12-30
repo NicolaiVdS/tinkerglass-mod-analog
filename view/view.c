@@ -101,20 +101,13 @@ static void pace_now(void) {
     pthread_mutex_lock(&G.mu);
     h = G.p.h1; v = G.p.v1;
     const int lock = G.p.lock;
-    const int m = G.p.m1;
-    const double at = G.p.at, T = h * (double)v / PACE_MODE[m].pixels / (1 + G.p.clock * 1e-6), warm = G.p.warm;
-    double pixels = PACE_MODE[G.p.m].pixels;    /* as it runs before the first try */
+    const double at = G.p.at, T = h * (double)v / PACE_PIXELS / (1 + G.p.clock * 1e-6), warm = G.p.warm;
     pthread_mutex_unlock(&G.mu);
     do {
         int h0, v0;
         screen_timing(&h0, &v0);
-        const double after = fast ? SCREEN_START_FAST : h == h0 && v == v0 ? SCREEN_START : SCREEN_START_NEW, takes = h0 * (double)v0 / pixels + after;
-        ok = screen_stop(h, v, m) == 0;
-        pixels = PACE_MODE[m].pixels;
-        if (TG_PANEL_FIXED && ok) {     /* one of DJI's modes: the clock makes it the camera's rate */
-            trim_base(m ? TG_CLOCK_PAL_BASE_PPM : TG_CLOCK_BASE_PPM);
-            trim_set(G.p.clock);
-        }
+        const double after = fast ? SCREEN_START_FAST : h == h0 && v == v0 ? SCREEN_START : SCREEN_START_NEW, takes = h0 * (double)v0 / PACE_PIXELS + after;
+        ok = screen_stop(h, v) == 0;
         const double soon = (double)now_us() + 300 + takes, start = at + ceil((soon - at) / T) * T - takes;
         for (double d; (d = start - (double)now_us()) > 0;) if (d > 200) usleep((useconds_t)(d - 100));
         ok = screen_start() == 0 && ok;
@@ -124,13 +117,11 @@ static void pace_now(void) {
         ok = ok && n == SYNCS;
         if (ok) missed = pace_missed(at, T, t, n);
         if (!tries) first = missed;
-        fast = pace_same(after + missed, SCREEN_START_FAST, T);         /* the next one is rather of the same kind */
-        if (TG_PANEL_FIXED) {           /* on the way out no more tries: the service waits 0.9 s for the panel to be put back */
-            pthread_mutex_lock(&G.mu); quit = G.quit; pthread_mutex_unlock(&G.mu);
-        }
+        fast = SCREEN_START_FAST && pace_same(after + missed, SCREEN_START_FAST, T);         /* the next one is rather of the same kind */
+        pthread_mutex_lock(&G.mu); quit = G.quit; pthread_mutex_unlock(&G.mu);     /* on the way out no more tries: the service waits 0.9 s */
     } while (++tries < STARTS && ok && !quit && pace_again(missed, tries, lock));
     pthread_mutex_lock(&G.mu);
-    pace_ran(&G.p, m, h, v, ok, missed);
+    pace_ran(&G.p, h, v, ok, missed);
     G.on = ok; G.sets += (unsigned)tries;
     if (!ok) G.p.trim = G.p.clock = 0;
     pthread_mutex_unlock(&G.mu);
@@ -1147,7 +1138,7 @@ int main(int argc, char **argv) {
     pace_init(&G.p, skew_now(&g_skew));
     G.p.lock = g_chase && trim_open() == 0;
     pace_window(&G.p, ((TG_SCREEN_H - g_height) / 2) & ~1, g_height);
-    if ((G.on = g_chase && screen_timing(&h, &v) == 0 && (!TG_PANEL_FIXED || G.p.lock))) { G.p.h = h; G.p.v = v; }
+    if ((G.on = g_chase && screen_timing(&h, &v) == 0)) { G.p.h = h; G.p.v = v; }
     if (pthread_create(&pa, NULL, pacer, NULL) != 0) goto out;
     pacing = 1;
     if (pthread_create(&th, NULL, scaler, NULL) != 0) goto out;

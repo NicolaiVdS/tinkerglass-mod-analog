@@ -8,7 +8,7 @@ VTX ))) the goggles' O4 radio ─ receive hook ─USB─► analog_view ─ FM, 
 ```
 
 Status: **stable** on the Goggles 3 with firmware 01.00.1600 (build 38460), **new** on the Goggles N3 with firmware
-01.00.0900 (build 29024), see [Goggles N3](#goggles-n3). On anything else the mod changes nothing. Tested with one NTSC
+01.00.1500 (build 41539), see [Goggles N3](#goggles-n3). On anything else the mod changes nothing. Tested with one NTSC
 transmitter, on the bench and in flight. What was validated and what was not is in
 [docs/safety.md](https://github.com/tinkerglass-org/tinkerglass/blob/main/docs/safety.md).
 
@@ -95,9 +95,9 @@ In More > tinkerglass > Mods > Analog FPV (or `tg config analog key=value`):
 | `picture_shape` | 4:3 | `16:9` fills the whole panel (1920x1080), for a camera that sends 16:9: in an analog signal it looks squeezed in 4:3 (1440x1080). `Native 2x` centres 1280x960 with doubled pixels across and exact 2x NTSC height (4:3 on PAL), keeping the OSD crisp. `Small` centres 1024x768, 4:3 and 29 % smaller each way, with the flight controller's OSD in it and in recordings too; its upper rows wait longer for the panel (calculated: up to 4 ms with NTSC, 5 ms with PAL), which runs down a lower picture faster than the camera sends it. The signal does not say which it is. The picture starts again a second or two after it changes. |
 | `click_filter` | Phase impulses | White and black dots of a weak signal. `Single samples`: a sample of frequency far outside both neighbours is replaced by their mean. `Phase impulses`: a sample of phase thrown off and back goes midway (about 2.5 dB better on recordings, see [FM-CLICKS.md](FM-CLICKS.md)). `Off`. A `1` or `0` saved before these choices counts as the default. Applies at once. |
 | `channel_filter` | on | All four antennas: a 6 MHz low-pass on the combined signal before its phase is taken. Applies at once. |
-| `cross_colour` | off | NTSC: less of the rainbow on the edges of the flight controller's OSD and on fine slanted detail (fences, branches). Where a line's brightness differs from the line before's, the colour there is softened and halved ([below](#colour-on-the-edges-of-text)). Not used on a weak link, where the colour is softened anyway. PAL is unchanged. Applies at once. |
+| `cross_colour` | on | NTSC: less of the rainbow on the edges of the flight controller's OSD and on fine slanted detail (fences, branches). Where a line's brightness differs from the line before's, the colour there is softened and halved ([below](#colour-on-the-edges-of-text)). Not used on a weak link, where the colour is softened anyway. PAL is unchanged. Applies at once. |
 | `wide_levels` | on | For a camera whose bright parts are flat white: when its picture goes past the standard's white or black, all of it is drawn, a little darker as a whole ([below](#cameras-brighter-than-the-standard)). Any other camera's picture is unchanged. Applies at once. |
-| `weak_recovery` | off | All four antennas at 20 MHz: on a weak link the receiver follows the carrier and takes the phase in a band a third as wide: far fewer dots and torn lines at the edge of range, a strong signal unchanged. [FOLLOW.md](FOLLOW.md). Applies at once. |
+| `weak_recovery` | on | All four antennas at 20 MHz: on a weak link the receiver follows the carrier and takes the phase in a band a third as wide: far fewer dots and torn lines at the edge of range, a strong signal unchanged. [FOLLOW.md](FOLLOW.md). Applies at once. |
 | `steady_black` | on | Each line takes the black level and the sync height learnt from clean lines instead of its own back porch's: fewer bright and dark stripes on a weak link and no dark band after a Wi-Fi burst. Applies at once. |
 | `weak_picture` | on | On a weak link the decoder narrows its bandwidth as the noise grows (below): much less grain and colour confetti, softer detail and paler colour on small things. A strong picture is decoded exactly as with it off. Applies at once. |
 | `sync_flywheel` | on | Line and field syncs are taken only near where the camera's timing puts them, and missed ones are replaced by that prediction: at the edge of range the picture stays noisy but tears and jumps by rows or fields far less often (none in the bench test at -86 dB). Another timing (a camera or transmitter restarted) is taken after a few pulses agree on it. A weak signal's fields are found by the mean of their half lines, so the picture no longer creeps up or down. Off: any sync pulse is taken, as before. Measurements in [SYNC.md](SYNC.md). Applies at once. |
@@ -127,7 +127,7 @@ from core.hub; subscribing starts the MCU's stream), putting the goggles on or t
 sensor, read only), a signal lock, an armed O4 aircraft or a recording. A menu, a popup or the console open, DJI busy
 for a reason of its own (a PC on USB, for one) or a key that cannot be read count as use all the while, and so does a
 lock or a recording: the time without use starts when it ends. The goggles step down only off the face by the
-proximity sensor, or still on a desk where the sensor is off; a locked signal while they are worn never steps them
+proximity sensor, or still on a desk where the sensor is off or missing (Goggles N3); a locked signal while they are worn never steps them
 down.
 
 - **Park** (`power_save`): the picture ends and the radio is held in reset, out of its firmware and off USB, with DJI's
@@ -148,7 +148,7 @@ down.
 
 On the Goggles 3 with noise on the antennas (battery full, the meter on the USB input): 5.92 W with the panels on,
 5.55 W with them off (DJI turns them off when the goggles are off the face), 4.18 W parked and 4.03 W parked with DDR
-at 2 GHz. On the Goggles N3 (no known way to switch off, the park never tried) neither setting does anything.
+at 2 GHz. On the Goggles N3 DDR goes from 3.73 to 2.4 GHz; what it saves there is not measured.
 
 For the bench, over ADB as root: an empty `power-want` in the analog dir parks the radio with DDR lowered while both
 settings are Off, until it is removed (the next UI start removes it too); `/dev/analog-power-nohold` (RAM) makes the
@@ -199,24 +199,22 @@ Not tried: several transmitters on the air (with the amplifiers always on, a str
 
 ## Goggles N3
 
-Firmware 01.00.0900 only. The N3 runs the Goggles 3's code; what differs is in `contract.json` per platform and in what follows.
-The measurements in the other chapters are the Goggles 3's.
+Firmware 01.00.1500 only; for 01.00.0900 there is v0.9.0. The N3 runs the Goggles 3's code; what differs is in `contract.json` per
+platform and in what follows. The measurements in the other chapters are the Goggles 3's.
 
-- **Radio.** Four antennas, none in the headband. DJI's firmware receives with two of them; words in its RAM turn on the others.
-  Its search knows two slots and gives only one of them a bandwidth of its own, so another bandwidth takes a tune. What was
+- **Radio.** Four antennas, none in the headband. DJI's firmware receives with two of them at 20 MHz; a word in its RAM turns on the
+  others. A tune takes one of the search's two entries, 35 ms, and the search is then held there as on the Goggles 3. What was
   measured on the way is in [N3-receiver-notes.md](N3-receiver-notes.md).
-- **Panel.** An LCD of 60 Hz whose timing is not ours to set. For NTSC its pixel clock runs 0.1 % slower, for PAL the panel goes to
-  DJI's own 50 Hz mode, and the clock follows the camera from there. A picture's end puts both back, the service does after one
-  that died, and the next picture after a service that did.
+- **Panel.** An LCD of 60 Hz. It gets a timing of ours for 59.94 or 50 Hz as the Goggles 3's does, and DJI's 60 Hz mode again when
+  the picture ends; after one that died the service sets it.
 - **Menu.** DJI's UI has no More menu on the N3. The tinkerglass console is the first row of the main menu (middle button), so where
   this file says More > tinkerglass, it is **tinkerglass** there.
-- **2.4 GHz.** DJI's module stays on: how to put it to sleep is not known here. Keep the goggles some metres from a 2.4 GHz
-  transmitter's antenna and check the link before take-off.
+- **SD card.** On a PC's USB DJI hands the card to the PC, and nothing can be recorded meanwhile.
 
-On one Goggles N3 with one NTSC transmitter (2026-12-19): in flight at 10 MHz (one stream of 23 minutes) and at 20 MHz (some
-minutes), no restart of the radio, no sample lost; recordings, and going between O4 with an aircraft and analog. On a weak
-signal 10 MHz looked a little better to the pilot and 20 MHz had the better colours. Other pilots flew it on their own N3s, with PAL
-cameras too, and reported no problems (2026-12-20).
+On one Goggles N3 with 01.00.1500 and one NTSC transmitter on the bench (2026-12-29): the search, 20 MHz with all four antennas and
+no sample lost, 1 to 5 of 600 fields with rows late, recordings of every field, going between O4 and analog, the 2.4 GHz module
+asleep and back, the radio parked and back, and the goggles switched off after the warning. Not tried there: flying, and a PAL camera (the panel was only measured at 50 Hz). On
+01.00.0900 it was flown at 10 and 20 MHz, with PAL cameras too (2026-12-19 and 20).
 
 ## How it works
 
@@ -492,7 +490,7 @@ Analog row stays after DJI's rows, with a copy of the first aircraft tile that i
 
 - **The mod only receives.** The hook has no command to transmit and refuses writes to the transmitter's registers.
   Whether DJI's firmware sends anything by itself while it searches for an aircraft was not measured.
-- **The 2.4 GHz link to DJI's remotes is off while analog is on**, on the Goggles 3 only ([view/gfsk.c](view/gfsk.c)). It is a module of its
+- **The 2.4 GHz link to DJI's remotes is off while analog is on** ([view/gfsk.c](view/gfsk.c)). It is a module of its
   own that hops over its channels without a remote too. Its DJI service is stopped and the module put to sleep the way
   DJI leaves it with the goggles off: its radio off, its clock on. The goggles have no clock of their own and take the
   time from this one at the next start. A module that does not answer is held in reset instead (answers still queued
@@ -511,10 +509,10 @@ Analog row stays after DJI's rows, with a copy of the first aircraft tile that i
   are about to change are compared first. If one differs, it is left alone.
 - **The panel gets its timing back.** Analog changes its blanking only, for 59.94 or 50 Hz, with DJI's own calls, and goes back to
   the mode it found when the picture ends. A timing of one's own must not stay: DJI's player would bring the panel to a standstill after a
-  video. After a crash it stays until the picture begins and ends again, or a power cycle. The Goggles N3 get no timing of
-  ours, only DJI's 50 Hz mode for PAL; after a crash the service sets the 60 Hz mode again.
+  video. After a crash it stays until the picture begins and ends again, or a power cycle. On the Goggles N3 the service
+  sets DJI's mode again after a crash.
 - **The panel's clock gets its rate back.** While a picture is shown, the fraction of the PLL behind the panel's pixel clock
-  is written directly, by at most 250 millionths (on the Goggles N3 from 999 below DJI's rate, 21 in PAL): the kernel has no call for it and never changes it after boot. The DSI
+  is written directly, by at most 250 millionths: the kernel has no call for it and never changes it after boot. The DSI
   link's reference, the front camera's clock and the second display path come from the same PLL and move with it. It is
   written only where the device tree names the known PLL, marks its rate as one the kernel leaves alone, and its
   registers read as its own rate, or as what a run that was killed may have left of it. While it follows, it moves by

@@ -55,13 +55,13 @@ int main(void) {
     settings_read("/nonexistent/analog.conf", &s);
     CHECK(s.wide == TG_TUNE_WIDE_DEFAULT && s.combine == TG_ANTS_DEFAULT && s.click_filter == CVBS_CLICK_IMPULSES && s.temporal == 1 && s.shape == PIC_SHAPE_43);
     CHECK(s.channel_filter == 1 && s.steady_black == 1 && s.flywheel == 1 && s.hold_lost == 1 && s.weak_picture == 1);
-    CHECK(s.weak_recovery == 0);        /* not tried on the goggles yet */
+    CHECK(s.weak_recovery == 1);
     CHECK(s.grain == 1);
     CHECK(s.hud_side == 3 && s.hud_vpos == 2 && s.hud_size == 1);
     CHECK(s.cp_offload == TG_CAPS_CP);
-    CHECK(s.cross_colour == 0 && s.wide_levels == 1);
-    s = from("cross_colour=1\n");
-    CHECK(s.cross_colour == 1);
+    CHECK(s.cross_colour == 1 && s.wide_levels == 1);
+    s = from("cross_colour=0\n");
+    CHECK(s.cross_colour == 0 && s.weak_recovery == 1);
     s = from("wide_levels=0\n");
     CHECK(s.wide_levels == 0);
     s = from("cp_offload=0\n");
@@ -115,10 +115,10 @@ int main(void) {
         CHECK(despike == CVBS_CLICK_IMPULSES && steady == 1 && lowpass == 1 && fly == 1 && hold == 1 && grain == 1);
         s = from("sync_flywheel=0\nhold_lost_lines=0\n");
         settings_apply(&s, &despike, &steady, &calm, &lowpass, &follow, &fly, &hold, &grain);
-        CHECK(fly == 0 && hold == 0 && follow == 0);
-        s = from("weak_recovery=1\n");
+        CHECK(fly == 0 && hold == 0 && follow == 1);
+        s = from("weak_recovery=0\n");
         settings_apply(&s, &despike, &steady, &calm, &lowpass, &follow, &fly, &hold, &grain);
-        CHECK(follow == 1 && grain == 1);
+        CHECK(follow == 0 && grain == 1);
         s = from("grain_filter=0\n");
         settings_apply(&s, &despike, &steady, &calm, &lowpass, &follow, &fly, &hold, &grain);
         CHECK(grain == 0 && calm == 1);
