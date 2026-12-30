@@ -1713,7 +1713,7 @@ static void cross_colour(fm_cvbs_demod_t *d, int cn, const int16_t *yb, int yn, 
 
 /* ---- A camera beyond the standard's levels ----
  * White is 2.5 sync heights over blanking (PAL: 2.33), and some cameras and transmitters send the picture larger than
- * that: its bright parts were cut off flat. So the picture's darkest and brightest percent are looked for, and where
+ * that: its bright parts were cut off flat. So the picture's darkest and brightest 5 % are looked for, and where
  * they lie outside the standard's range, by more than the overshoot of a usual picture's OSD text (to 13 % of a field, on recordings), the
  * range that is drawn grows to them. It goes back slowly, to the most the last ten seconds needed, so that the sun or another
  * camera does not leave the picture dark, and never below the standard's: a dull scene is dull. Taken from the picture field by
@@ -1727,6 +1727,7 @@ static void cross_colour(fm_cvbs_demod_t *d, int cn, const int16_t *yb, int yn, 
 #define WL_WINDOW    600        /* clean fields: how long a range is kept that nothing needs */
 #define WL_LINES     60         /* clean ones a field must have */
 #define WL_POINTS    64
+#define WL_SHARE     5          /* per cent. An OSD's white is far over a picture's: Betaflight's start logo is 1.2 % of the picture */
 #define WL_NOISE     16.0f      /* tip_noise of a line still counted: 4 codes, far less than WL_WHITE */
 static float wl_level(const fm_cvbs_demod_t *d, unsigned n, int from_top)
 {
@@ -1762,7 +1763,7 @@ static float wide_step(float at, float now, float need)
 static void wide_field(fm_cvbs_demod_t *d)
 {
     if (d->wl_lines >= WL_LINES && d->wl_bad * 8 < d->wl_lines) {
-        const unsigned n = (unsigned)(d->wl_lines * WL_POINTS) / 100u;
+        const unsigned n = (unsigned)(d->wl_lines * WL_POINTS * WL_SHARE) / 100u;
         const float lo = wl_level(d, n, 0), hi = wl_level(d, n, 1);
         if (d->wl_have) {               /* what two fields in a row have: not a flash */
             float b = -(lo > d->wl_lo ? lo : d->wl_lo), w = (hi < d->wl_hi ? hi : d->wl_hi) - 1.0f;

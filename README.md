@@ -428,12 +428,16 @@ itself changes little, as the scene is nearly grey and noise rules what is left 
 
 The decoder takes black and white from the height of the sync pulse. A camera or transmitter that sends the picture larger than
 the standard's 2.5 (PAL: 2.33) sync heights lost everything above that: flat white. With `wide_levels` the decoder looks for the
-darkest and brightest percent of the picture, field by field on a clean signal. Where they lie more than 5 % under black or 20 % over
+darkest and brightest 5 % of the picture, field by field on a clean signal. Where they lie more than 5 % under black or 20 % over
 white, two fields in a row, the drawn range grows to them within half a second, to at most 1.8 times white and 0.1 under black. While it
 is wide, everything is darker: at 1.8 times white, usual white is drawn at a little over half its brightness. So once nothing in the
 last 10 to 20 seconds needed it, it goes back over some 15 seconds, and at once after 3 s without a picture. A dull picture is
 not stretched. The colour's strength stays. No delay: a field is drawn with what the fields before it showed. The percentiles
 and the growing range are fpvDROID's idea (Auburn), written anew.
+
+The white of a flight controller's OSD is far over a camera's. When the brightest percent counted, Betaflight's start logo, 1.2 % of
+the picture, left it dark for most of a flight (2026-12-30), hence 5 %. Bright spots smaller than that are still cut off, and a
+logo larger than that still darkens the picture for a while.
 
 On five recordings of our cameras the brightest percent of a field lies at 0.97 to 1.13 times white: nothing changes there. The case
 it is for was tried with a recording whose sync pulses were cut down (its picture came back), not with such a camera yet.

@@ -35,6 +35,7 @@ static const int *steps;       /* IRE: four upright bars */
 static int wide;               /* wide_levels on */
 static double level = 45;      /* IRE: the picture's brightness */
 static int text;               /* slanted white strokes on the grey, as an OSD's */
+static int logo;               /* an OSD's white block, 3 % of the picture, as a flight controller's start logo or more */
 static int cross;              /* cross_colour on */
 static int bar;                /* a white bar at the right: a picture dark all over gives the decoder no white to scale by */
 static double composite(double t, double burst, double chroma) {
@@ -45,6 +46,7 @@ static double composite(double t, double burst, double chroma) {
     if (us > 5.6 && us < 7.8) return pal ? 21.4 * burst * (-cos(wt) - v * sin(wt)) / sqrt(2) : -20 * burst * cos(wt);
     if (tf < 20 * LINE || us < 10.5 || us > 62) return 0;
     if (bar && us > 45) return 100;
+    if (logo && us > 28 && us < 36 && tf > 100 * LINE && tf < 150 * LINE) return 160;
     if (steps) return steps[us < 23 ? 0 : us < 36 ? 1 : us < 49 ? 2 : 3];
     if (text) return fmod(us + 0.09 * floor(tf / LINE), 1.6) < 0.45 ? 100 : 30;
     if (detail > 0) return 45 + 20 * cos(2 * M_PI * detail * h);
@@ -217,6 +219,15 @@ static void bright_camera(void) {
         bars(usual, 1, k ? WEAK_SIGMA : 0.02, on);
         CHECK(!memcmp(was, d.fb, sizeof was), "%s", k ? "learnt from noise" : "a usual picture changed");
     }
+    logo = 1;
+    const uint32_t seed = rng;
+    bars(usual, 0, 0.02, off);
+    memcpy(was, d.fb, sizeof was);
+    rng = seed;
+    bars(usual, 1, 0.02, on);
+    logo = 0;
+    printf("%s with a logo of 160 IRE: %d %d %d %d, with wide_levels %d %d %d %d\n", pal ? "PAL" : "NTSC", off[0], off[1], off[2], off[3], on[0], on[1], on[2], on[3]);
+    CHECK(!memcmp(was, d.fb, sizeof was), "an OSD's logo changed the picture");
 }
 
 /* `n` fields whose brightest is `white` (1: the standard's), straight into the range that is learnt */
