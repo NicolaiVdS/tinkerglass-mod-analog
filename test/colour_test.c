@@ -241,6 +241,10 @@ static void measured(float white, int n) {
 static void bright_moment(void) {
     fm_cvbs_init(&d, 15360000, 1);
     d.wl_on = 1; d.hsync_locked = 1;
+    d.detected_std = pal ? CVBS_STD_PAL : CVBS_STD_NTSC;
+    d.nom_line_samples = 15360000 / (pal ? 15625.0f : 15734.2657f);
+    const int ended = fm_cvbs_skip(&d, 15360000 / 54);     /* 290 lines: more than a field of NTSC, less than one of PAL */
+    CHECK(ended == !pal, "%d fields in a gap of 290 lines", ended);
     measured(1.6f, 60);
     CHECK(d.wl_over > 0.58f, "learnt %.2f", d.wl_over);
     for (int i = 0; i < 10; i++) {      /* a camera that shows it every eight seconds: no going up and down */
@@ -258,6 +262,11 @@ static void bright_moment(void) {
     measured(1.6f, 60);
     cvbs_levels_forget(&d);
     CHECK(d.wl_over == 0.0f && cvbs_drawn_code(&d, 225) == 225, "not forgotten");
+    measured(1.6f, 60);
+    fm_cvbs_skip(&d, 15360000);
+    CHECK(d.wl_over > 0.58f, "forgotten after a second: %.2f", d.wl_over);
+    fm_cvbs_skip(&d, 4 * 15360000);
+    CHECK(d.wl_over == 0.0f, "kept over a gap of four seconds: %.2f", d.wl_over);
 }
 
 /* A flat colour at phase noise `sigma`: the spread of R - B and of G over single pixels, the mean of R - B, and the

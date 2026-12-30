@@ -3242,6 +3242,7 @@ int fm_cvbs_skip(fm_cvbs_demod_t *d, uint32_t count)
         d->v_locked = 0;
         d->v_have = 0;
         rem = 0.0;
+        if (count / 3u >= d->sample_rate_hz) cvbs_levels_forget(d);    /* the caller counts no fields here: its own 3 s never pass */
     } else {
         /* V-sync is detected every half-line-odd field period, a fixed part of a line
          * after the line start: the ones that fell into the gap restart the numbering as a
